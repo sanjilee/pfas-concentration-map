@@ -1,5 +1,6 @@
+import { useState } from "react";
 import type { Analyte, SiteDetail } from "../../lib/pfas/types";
-import { formatDate, formatValue, getSeries, resultLabel, statistics } from "../../lib/pfas/calculations";
+import { defaultOverviewSelection, formatDate, formatValue, getSeries, resultLabel, statistics } from "../../lib/pfas/calculations";
 import TrendChart from "./TrendChart";
 
 type Props = {
@@ -7,11 +8,14 @@ type Props = {
   analytes: Analyte[];
   compound: string;
   onCompound: (code: string) => void;
-  selectedCodes: string[];
-  onSelectedCodes: (codes: string[]) => void;
   onClose: () => void;
 };
-export default function DetailPanel({ site, analytes, compound, onCompound, selectedCodes, onSelectedCodes, onClose }: Props) {
+export default function DetailPanel({ site, analytes, compound, onCompound, onClose }: Props) {
+  // The parent keys this panel by site, so a different site gets its own defaults.
+  // null means automatic; [] is an intentional manual clear.
+  const [customCodes, onSelectedCodes] = useState<string[] | null>(null);
+  const automatic = defaultOverviewSelection(site.samples, analytes.map(a => a.code));
+  const selectedCodes = customCodes ?? automatic.codes;
   const overview = compound === "overview";
   const analyte = analytes.find(item => item.code === compound);
   const label = overview ? "PFAS overview" : analyte?.code ?? compound;
@@ -38,13 +42,18 @@ export default function DetailPanel({ site, analytes, compound, onCompound, sele
     </div>
     {overview && <details className="overview-options">
       <summary>Compounds in overview <span>{selectedCodes.length} / {analytes.length}</span></summary>
-      <div className="selection-actions"><button type="button" onClick={() => onSelectedCodes(analytes.map(a => a.code))}>Select all</button><button type="button" onClick={() => onSelectedCodes([])}>Clear selection</button></div>
+      <div className="selection-actions"><button type="button" onClick={() => onSelectedCodes(null)}>Use available data</button><button type="button" onClick={() => onSelectedCodes(analytes.map(a => a.code))}>Select all</button><button type="button" onClick={() => onSelectedCodes([])}>Clear selection</button></div>
       <fieldset><legend className="sr-only">Compounds included in the PFAS overview</legend><div className="compound-grid">
         {analytes.map(item => <label key={item.id}><input type="checkbox" checked={selectedCodes.includes(item.code)} onChange={() => toggle(item.code)} />{item.code}</label>)}
       </div></fieldset>
-      <p className="data-note">Changes apply only to your view. Samples with missing selected results are marked incomplete.</p>
+      <p className="data-note">Changes apply only to this location’s current view. Opening another location restores its automatic selection. Samples with missing selected results are marked incomplete.</p>
     </details>}
-    {overview && !selectedCodes.length && <p className="inline-notice" role="status">Select at least one compound to calculate an overview.</p>}
+    {overview && customCodes === null && <p className="data-note" role="status">{automatic.basis === "shared"
+      ? "Automatically selected compounds with results in every sample that has usable measurements at this location. Nondetects count as results; samples without results remain gaps."
+      : automatic.basis === "latest"
+        ? "No compounds have results across all measured samples. Automatically selected the compounds from the latest sample with usable results; other dates may remain incomplete."
+        : "No usable compound results are available at this location yet."}</p>}
+    {overview && !selectedCodes.length && customCodes !== null && <p className="inline-notice" role="status">Select at least one compound to calculate an overview.</p>}
     <div className="latest-card" aria-live="polite" aria-atomic="true">
       <div><small>Latest {label}</small><strong className={latest?.status !== "detected" ? "text-result" : undefined}>
         {latest ? resultLabel(latest, overview) : "No samples"}{latest?.status === "detected" && <> <em>ng/L</em></>}

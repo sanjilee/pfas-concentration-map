@@ -9,6 +9,23 @@ function validResult(measurement: Measurement | undefined): measurement is Measu
   );
 }
 
+/** Keep the same measured compounds across a site's history where possible.
+ * Explicit nondetects count as results; missing/invalid measurements do not.
+ * Empty samples stay visible as gaps but do not erase the usable selection.
+ */
+export function defaultOverviewSelection(samples: readonly Sample[], availableCodes: readonly string[]): { codes: string[]; basis: "shared" | "latest" | "none" } {
+  const codes = [...new Set(availableCodes)];
+  const measured = samples.map(sample => ({
+    sample,
+    codes: codes.filter(code => validResult(sample.measurements.find(m => m.analytes?.code === code))),
+  })).filter(entry => entry.codes.length > 0);
+  if (!measured.length) return { codes: [], basis: "none" };
+  const shared = codes.filter(code => measured.every(entry => entry.codes.includes(code)));
+  if (shared.length) return { codes: shared, basis: "shared" };
+  const latest = [...measured].sort((a, b) => a.sample.collected_on.localeCompare(b.sample.collected_on) || a.sample.sample_code.localeCompare(b.sample.sample_code)).at(-1)!;
+  return { codes: latest.codes, basis: "latest" };
+}
+
 /** Single source of truth for the visitor-selected PFAS overview.
  * Never turn missing results or nondetects into measured zeros.
  * A partial sample has no comparable total until all selected analytes have results.

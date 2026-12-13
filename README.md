@@ -107,7 +107,9 @@ The 13 compounds are PFBA, PFPeA, PFHxA, PFHpA, PFOA, PFNA, PFBS, PFPeS, PFHxS, 
 - **Statistics:** minimum, average, and maximum use detected measurements only.
 - **Chart:** nondetects and missing measurements are not plotted as zero.
 
-The PFAS overview sums detected concentrations for the selected compounds within a single sample. All compounds are selected initially. Visitor selections change the current view, not the database.
+The PFAS overview sums detected concentrations for the selected compounds within a single sample. Each location initially selects the compounds with usable results in every sample that has any usable measurements. Explicit nondetects count as results; missing, invalid, or non-ng/L measurements do not. Samples without usable results remain visible as gaps. If there is no shared compound set, the latest sample with usable results supplies the default selection and the interface explains that other dates may remain incomplete. If no usable results exist, no compounds are selected.
+
+Visitors can customize the selection, select all, clear it, or restore the automatic choice with **Use available data**. A manual selection stays in place while inspecting that location; opening another location resets to its own automatic defaults. Visitor selections change the current view, not the database. Different locations may use different compound sets; compare selections before comparing totals.
 
 A complete sample containing only nondetects displays `No detections`. A sample missing some selected measurements displays `Incomplete`; one with no selected measurements available displays `No result`. Incomplete samples do not contribute numeric overview totals. Calculation logic lives in `src/lib/pfas/calculations.ts`.
 
