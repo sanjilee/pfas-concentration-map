@@ -23,7 +23,6 @@ export default function Explorer() {
   const [category, setCategory] = useState<"all" | SiteCategory>("all");
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [compound, setCompound] = useState("overview");
-  const [selectedCodes, setSelectedCodes] = useState<string[] | null>(null);
   const [detail, setDetail] = useState<DetailState | null>(null);
   const [detailAttempt, setDetailAttempt] = useState(0);
   const panel = useRef<HTMLElement>(null);
@@ -86,7 +85,6 @@ export default function Explorer() {
   function retryDetail() { if (selectedCode) { setDetail({ code: selectedCode, status: "loading" }); setDetailAttempt(n => n + 1); } }
   const summary = load.status === "ready" ? load.dataset.summary : null;
   const analytes = load.status === "ready" ? load.dataset.analytes : [];
-  const effectiveCodes = selectedCodes ?? analytes.map(a => a.code);
   const indoor = sites.filter(site => site.category === "indoor").length;
   const activeDetail = detail?.code === selectedCode ? detail : null;
 
@@ -126,7 +124,7 @@ export default function Explorer() {
         {!selectedCode ? <div className="empty-state"><div className="empty-orbit" aria-hidden="true"><span /></div><p className="eyebrow">Site details</p><h2>Choose a point on the map</h2><p>You’ll see its latest result, change over time, summary statistics, and every recorded sample here.</p><div className="empty-legend"><span><i className="dot indoor" />{indoor} indoor sites</span><span><i className="dot outdoor" />{sites.length - indoor} outdoor sites</span></div></div>
         : !activeDetail || activeDetail.status === "loading" ? <div className="panel-message"><button className="icon-button" type="button" onClick={closeDetail} aria-label="Close site details">×</button><p role="status">Loading location details…</p></div>
         : activeDetail.status === "error" ? <div className="panel-message"><button className="icon-button" type="button" onClick={closeDetail} aria-label="Close site details">×</button><p role="alert">{activeDetail.message}</p><button className="primary-button" type="button" onClick={retryDetail}>Try again</button></div>
-        : <DetailPanel site={activeDetail.site} analytes={analytes} compound={compound} onCompound={setCompound} selectedCodes={effectiveCodes} onSelectedCodes={setSelectedCodes} onClose={closeDetail} />}
+        : <DetailPanel key={activeDetail.code} site={activeDetail.site} analytes={analytes} compound={compound} onCompound={setCompound} onClose={closeDetail} />}
       </aside>
     </section>
   </>;
